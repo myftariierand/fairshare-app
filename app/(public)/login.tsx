@@ -3,6 +3,7 @@ import { Link, Stack } from 'expo-router'
 import { Text } from '@/components/ui/text'
 
 import { AuthLayout } from '@/components/auth/auth-layout'
+import { LegalNotice } from '@/components/auth/legal-notice'
 import { SignInForm } from '@/components/sign-in-form'
 
 export default function SignInScreen() {
@@ -22,6 +23,7 @@ export default function SignInScreen() {
         }
       >
         <SignInForm />
+        <LegalNotice />
       </AuthLayout>
     </>
   )

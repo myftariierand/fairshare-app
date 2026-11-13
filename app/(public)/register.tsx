@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator'
 import { Text } from '@/components/ui/text'
 
 import { AuthLayout } from '@/components/auth/auth-layout'
+import { LegalNotice } from '@/components/auth/legal-notice'
 import { SignUpForm } from '@/components/sign-up-form'
 import { SocialConnections } from '@/components/social-connections'
 
@@ -30,6 +31,7 @@ export default function RegisterScreen() {
         <Separator className='flex-1' />
       </View>
       <SocialConnections label='Sign up with Google' />
+      <LegalNotice />
     </AuthLayout>
   )
 }

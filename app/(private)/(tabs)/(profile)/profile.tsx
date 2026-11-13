@@ -1,12 +1,20 @@
-import { Platform, ScrollView, View } from 'react-native'
+import { Linking, Platform, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Link } from 'expo-router'
 import { format } from 'date-fns'
 
 import { useAuth } from '@/lib/auth-context'
 import { useGetProfileQuery } from '@/services/profile'
+import { PRIVACY_URL, TERMS_URL } from '@/lib/legal'
 
-import { BugIcon, LogOutIcon, UserIcon } from 'lucide-react-native'
+import {
+  BugIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  LogOutIcon,
+  ShieldIcon,
+  UserIcon,
+} from 'lucide-react-native'
 
 import { Text } from '@/components/ui/text'
 import { Button } from '@/components/ui/button'
@@ -92,6 +100,20 @@ export default function ProfileScreen() {
             showChevron
           />
         </Link>
+        <Separator />
+        <ListRow
+          title='Privacy policy'
+          leading={<Icon as={ShieldIcon} className='text-muted-foreground size-5' />}
+          trailing={<Icon as={ExternalLinkIcon} className='text-muted-foreground size-4' />}
+          onPress={() => Linking.openURL(PRIVACY_URL)}
+        />
+        <Separator />
+        <ListRow
+          title='Terms of service'
+          leading={<Icon as={FileTextIcon} className='text-muted-foreground size-5' />}
+          trailing={<Icon as={ExternalLinkIcon} className='text-muted-foreground size-4' />}
+          onPress={() => Linking.openURL(TERMS_URL)}
+        />
       </Card>
 
       <Button variant='destructive' className='mt-2 w-full' onPress={signOut}>
