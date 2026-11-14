@@ -1,51 +1,52 @@
 import type { Group } from '@/types/common'
 
-// Net balances for the current user across transactions, from each pair of people.
-// Shared by the profile and groups summaries.
+// Net balances for the current user across transactions, from each group they're in.
+// Shared by the profile and groups summaries. Settle-ups pay off a group's simplified
+// debts, often to someone you never shared an expense with, so only the net within a
+// group says what's still owed. Netting each pair of people across groups doesn't.
 export function computeBalances(
   currentUserId: string,
   transactions: Group['transactions']
 ): Balances {
-  const pairwise: Record<string, number> = {}
+  // Whole cents, so settled groups come out at exactly zero
+  const byGroup: Record<string, number> = {}
 
   for (const txn of transactions) {
-    const { paidById, splits } = txn
+    const { groupId, paidById, splits } = txn
 
     for (const split of splits) {
       if (split.userId === paidById) continue // payer's own share isn't a debt
 
-      const amount = Number(split.amount)
+      const cents = Math.round(Number(split.amount) * 100)
 
       if (paidById === currentUserId) {
         // split.userId owes me `amount` (or, for a settlement recorded as
         // a reverse entry, this cancels what I previously owed them).
-        pairwise[split.userId] = (pairwise[split.userId] ?? 0) + amount
+        byGroup[groupId] = (byGroup[groupId] ?? 0) + cents
       } else if (split.userId === currentUserId) {
         // I owe paidById `amount` (or this cancels what they owed me).
-        pairwise[paidById] = (pairwise[paidById] ?? 0) - amount
+        byGroup[groupId] = (byGroup[groupId] ?? 0) - cents
       }
     }
   }
 
   let owedToYou = 0
   let youOwe = 0
-  for (const amount of Object.values(pairwise)) {
-    if (amount > 0) owedToYou += amount
-    else youOwe += Math.abs(amount)
+  for (const cents of Object.values(byGroup)) {
+    if (cents > 0) owedToYou += cents
+    else youOwe -= cents
   }
 
   return {
-    net: owedToYou - youOwe,
-    owedToYou,
-    youOwe,
-    pairwise,
+    net: (owedToYou - youOwe) / 100,
+    owedToYou: owedToYou / 100,
+    youOwe: youOwe / 100,
   }
 }
 export interface Balances {
   net: number
   owedToYou: number
   youOwe: number
-  pairwise: Record<string, number> // otherUserId -> amount they owe you (negative = you owe them)
 }
 
 export function computeBalancesByCurrency(
