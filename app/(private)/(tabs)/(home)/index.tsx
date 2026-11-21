@@ -97,7 +97,7 @@ export default function HomeScreen() {
     // also clear the tab bar); Android needs the status bar offset by hand.
     <ScrollView
       contentInsetAdjustmentBehavior='automatic'
-      contentContainerClassName='gap-6 px-4 pb-28'
+      contentContainerClassName='gap-6 px-4 pb-4'
       contentContainerStyle={{ paddingTop: Platform.OS === 'ios' ? 16 : insets.top + 16 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
