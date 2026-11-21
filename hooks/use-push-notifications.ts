@@ -18,8 +18,14 @@ export function usePushNotifications(userId?: string) {
   // Handle taps, including the one that cold-started the app
   useEffect(() => {
     if (!lastResponse) return
-    const { notification } = lastResponse
+    const { notification, actionIdentifier } = lastResponse
     const data = notification.request.content.data
+
+    // Accept/Decline buttons are handled in the background task, so they shouldn't open a screen
+    if (actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+      Notifications.clearLastNotificationResponse()
+      return
+    }
 
     if (data?.type === SseEventType.TRANSACTION_ADDED) router.push(`/groups/${data.groupId}`)
     if (data?.type === SseEventType.TRANSACTION_UPDATED) router.push(`/groups/${data.groupId}`)

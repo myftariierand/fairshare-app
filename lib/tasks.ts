@@ -8,6 +8,9 @@ const BACKGROUND_NOTIFICATION_TASK = 'BACKGROUND-NOTIFICATION-TASK'
 import { acceptGroupInvite, rejectGroupInvite } from '@/services/group'
 import { acceptFriendRequest, rejectFriendRequest } from '@/services/friends'
 import { SseEventType } from '@/types/common'
+import { queryClient } from '@/lib/query-client'
+
+const refresh = (...keys: string[]) => keys.forEach(key => queryClient.invalidateQueries({ queryKey: [key] }))
 
 async function handleResponse(response: Notifications.NotificationResponse) {
   const { actionIdentifier, notification } = response
@@ -34,11 +37,13 @@ async function handleResponse(response: Notifications.NotificationResponse) {
       case SseEventType.GROUP_INVITE_RECEIVED:
         if (accepted) await acceptGroupInvite({ groupId: data.groupId, inviteId: data.inviteId })
         else await rejectGroupInvite({ inviteId: data.inviteId })
+        refresh('group-invites', 'groups', 'profile', 'activities')
         break
 
       case SseEventType.FRIEND_REQUEST_RECEIVED:
         if (accepted) await acceptFriendRequest(data.requestId)
         else await rejectFriendRequest(data.requestId)
+        refresh('requests', 'friends', 'users', 'profile', 'activities')
         break
 
       default:
