@@ -246,19 +246,24 @@ export function ExpenseForm({ data }: { data?: SingleTransaction }) {
     }))
     const equal = allEqual(saved.map(s => +s.amount))
 
-    form.reset({
-      category: data.category ?? 'OTHER',
-      description: data.description,
-      amount: data.amount.toString(),
-      paidBy: data.paidById,
-      splits: equal
-        ? saved
-        : members.map(m => ({
-            name: m.name,
-            userId: m.id,
-            amount: saved.find(s => s.userId === m.id)?.amount ?? '',
-          })),
-    })
+    // keepDefaultValues: otherwise reset() makes these the form's defaults, and the next
+    // render's inline defaultValues no longer match, so the untouched form resets to blank
+    form.reset(
+      {
+        category: data.category ?? 'OTHER',
+        description: data.description,
+        amount: data.amount.toString(),
+        paidBy: data.paidById,
+        splits: equal
+          ? saved
+          : members.map(m => ({
+              name: m.name,
+              userId: m.id,
+              amount: saved.find(s => s.userId === m.id)?.amount ?? '',
+            })),
+      },
+      { keepDefaultValues: true }
+    )
     setMode(equal ? 'equally' : 'amounts')
     setWeights(
       Object.fromEntries(members.map(m => [m.id, saved.some(s => s.userId === m.id) ? 1 : 0]))
