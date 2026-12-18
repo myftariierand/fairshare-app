@@ -19,6 +19,7 @@ import ExpenseList from '@/components/group/expense-list'
 import SettleUpTab from '@/components/group/settle-up-tab'
 import BalanceTab from '@/components/group/balance-tab'
 import NotesList from '@/components/group/notes-list'
+import { GroupLockNotice, LockedIcon } from '@/components/group/group-lock'
 import { getErrorMessage } from '@/lib/utils'
 
 export default function GroupScreen() {
@@ -84,6 +85,7 @@ export default function GroupScreen() {
             members={data.members}
             currency={data.currency}
           />
+          <GroupLockNotice group={data} />
           <Tabs value={tabValue} onValueChange={setTabValue} className='flex-1 gap-3'>
             <TabsList className='w-full'>
               <TabsTrigger value='expenses'>
@@ -101,15 +103,19 @@ export default function GroupScreen() {
             </TabsList>
             <TabsContent value='expenses' className='flex-1'>
               <ExpenseList transactions={data.transactions} currency={data.currency} />
-              <Link asChild href={`/groups/${groupId}/add-expense`}>
-                <Button
-                  size='lg'
-                  className='absolute right-0 bottom-2 rounded-2xl shadow-lg shadow-black/40'
-                >
-                  <Icon as={PlusIcon} />
-                  <Text>Add expense</Text>
-                </Button>
-              </Link>
+              {data.isLocked ? (
+                <LockedIcon className='bg-background absolute right-0 bottom-2 rounded-2xl' />
+              ) : (
+                <Link asChild href={`/groups/${groupId}/add-expense`}>
+                  <Button
+                    size='lg'
+                    className='absolute right-0 bottom-2 rounded-2xl shadow-lg shadow-black/40'
+                  >
+                    <Icon as={PlusIcon} />
+                    <Text>Add expense</Text>
+                  </Button>
+                </Link>
+              )}
             </TabsContent>
             <TabsContent value='debts' className='flex-1'>
               <ScrollView showsVerticalScrollIndicator={false}>

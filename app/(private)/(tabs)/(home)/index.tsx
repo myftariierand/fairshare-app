@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Link } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { formatDistanceToNowStrict } from 'date-fns'
-import { InboxIcon, PlusIcon, TagIcon } from 'lucide-react-native'
+import { InboxIcon, LockIcon, PlusIcon, TagIcon } from 'lucide-react-native'
 
 import { useAuthUser } from '@/lib/auth-context'
 import { computeBalances } from '@/lib/balances'
@@ -246,12 +246,19 @@ function ActiveGroupCard({
       )}
 
       <View className='flex-row gap-2.5'>
-        <Link asChild href={`/groups/${group.id}/add-expense`}>
-          <Button className='flex-1'>
-            <Icon as={PlusIcon} className='text-primary-foreground size-4' />
-            <Text>Add expense</Text>
-          </Button>
-        </Link>
+        {group.isLocked ? (
+          <View className='bg-secondary h-control flex-1 flex-row items-center justify-center gap-2 rounded-md'>
+            <Icon as={LockIcon} className='text-muted-foreground size-4' />
+            <Text className='text-muted-foreground font-medium'>Settled and locked</Text>
+          </View>
+        ) : (
+          <Link asChild href={`/groups/${group.id}/add-expense`}>
+            <Button className='flex-1'>
+              <Icon as={PlusIcon} className='text-primary-foreground size-4' />
+              <Text>Add expense</Text>
+            </Button>
+          </Link>
+        )}
         {debts > 0 && (
           <Link asChild href={`/groups/${group.id}?tab=debts`}>
             <Button variant='outline' className='flex-1'>

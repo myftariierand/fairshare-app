@@ -1,12 +1,14 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
 
-import { useGetExpenseById } from '@/services/group'
+import { useGetExpenseById, useGetGroupById } from '@/services/group'
 import { ExpenseForm } from '@/components/group/expense-form'
+import { GroupLockedScreen } from '@/components/group/group-lock'
 import { useCenteredHeader } from '@/components/header-button'
 
 export default function EditExpenseScreen() {
-  const { expenseId } = useLocalSearchParams<{ groupId: string; expenseId: string }>()
+  const { groupId, expenseId } = useLocalSearchParams<{ groupId: string; expenseId: string }>()
   const { data: expense } = useGetExpenseById(expenseId)
+  const { data: group } = useGetGroupById(groupId)
   const headerOptions = useCenteredHeader('Edit expense')
 
   if (!expense) return null
@@ -14,7 +16,7 @@ export default function EditExpenseScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, ...headerOptions }} />
-      <ExpenseForm data={expense} />
+      {group?.isLocked ? <GroupLockedScreen /> : <ExpenseForm data={expense} />}
     </>
   )
 }

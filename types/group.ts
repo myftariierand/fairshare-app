@@ -7,6 +7,10 @@ export type Group = {
   createdAt: string
   createdById: string
   remainingDebts: number
+  // Settled groups lock a week after their last settlement; no money can change after that.
+  // lockedAt is set from the settlement on, so it can be shown before the lock happens.
+  isLocked: boolean
+  lockedAt: string | null
   cover?: string
   _count: {
     members: number

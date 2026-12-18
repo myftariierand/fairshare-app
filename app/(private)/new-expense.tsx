@@ -4,9 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 
 import { getGroups } from '@/services/group'
 
-import { UserGroupIcon } from 'lucide-react-native'
+import { LockIcon, UserGroupIcon } from 'lucide-react-native'
 
 import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
 import { Empty } from '@/components/ui/empty'
 import { ListRow } from '@/components/ui/list-row'
 import { Text } from '@/components/ui/text'
@@ -24,8 +25,10 @@ export default function NewExpenseScreen() {
     )
   }
 
-  // Groups with open debts or no expenses yet first, then by newest
+  // Groups with open debts or no expenses yet first, then by newest. Locked groups go last:
+  // they're listed so none seems to be missing, but can't take an expense.
   const groups = [...(data ?? [])].sort((a, b) => {
+    if (a.isLocked !== b.isLocked) return a.isLocked ? 1 : -1
     const activeA = a._count.transactions === 0 || a.remainingDebts > 0
     const activeB = b._count.transactions === 0 || b.remainingDebts > 0
     if (activeA !== activeB) return activeA ? -1 : 1
@@ -55,9 +58,21 @@ export default function NewExpenseScreen() {
       renderItem={({ item }) => (
         <ListRow
           title={item.name}
-          subtitle={`${item._count.members} member${item._count.members === 1 ? '' : 's'} · ${item.currency}`}
+          subtitle={
+            item.isLocked
+              ? 'Settled and locked'
+              : `${item._count.members} member${item._count.members === 1 ? '' : 's'} · ${item.currency}`
+          }
           leading={<GroupAvatar name={item.name} cover={item.cover} />}
-          showChevron
+          className={item.isLocked ? 'opacity-60' : undefined}
+          disabled={item.isLocked}
+          accessibilityState={{ disabled: item.isLocked }}
+          trailing={
+            item.isLocked ? (
+              <Icon as={LockIcon} className='text-muted-foreground size-4' />
+            ) : undefined
+          }
+          showChevron={!item.isLocked}
           onPress={() => router.replace(`/groups/${item.id}/add-expense`)}
         />
       )}

@@ -19,6 +19,7 @@ import { SectionLabel } from '@/components/ui/section-label'
 import { Separator } from '@/components/ui/separator'
 import { CategoryIcon } from '@/components/category-icon'
 import { DeleteExpenseDialog } from '@/components/group/delete-expense-dialog'
+import { LockedIcon } from '@/components/group/group-lock'
 import { headerRightOptions, useCenteredHeader } from '@/components/header-button'
 
 export default function ExpenseScreen() {
@@ -90,14 +91,18 @@ export default function ExpenseScreen() {
         options={{
           ...headerOptions,
           ...headerRightOptions(
-            <View className='flex-row gap-2'>
-              <Link asChild href={`/groups/${groupId}/expenses/${expenseId}/edit`}>
-                <Button size='icon' variant='outline' accessibilityLabel='Edit expense'>
-                  <Icon as={PencilIcon} className='size-4' />
-                </Button>
-              </Link>
-              <DeleteExpenseDialog expense={expense} groupId={groupId} />
-            </View>
+            group.isLocked ? (
+              <LockedIcon />
+            ) : (
+              <View className='flex-row gap-2'>
+                <Link asChild href={`/groups/${groupId}/expenses/${expenseId}/edit`}>
+                  <Button size='icon' variant='outline' accessibilityLabel='Edit expense'>
+                    <Icon as={PencilIcon} className='size-4' />
+                  </Button>
+                </Link>
+                <DeleteExpenseDialog expense={expense} groupId={groupId} />
+              </View>
+            )
           ),
         }}
       />

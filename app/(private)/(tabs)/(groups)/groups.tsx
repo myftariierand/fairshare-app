@@ -19,7 +19,7 @@ import { Empty } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { ListRow } from '@/components/ui/list-row'
 import { SectionLabel } from '@/components/ui/section-label'
-import { PlusIcon, SearchIcon, UserGroupIcon } from 'lucide-react-native'
+import { LockIcon, PlusIcon, SearchIcon, UserGroupIcon } from 'lucide-react-native'
 
 import { GroupAvatar } from '@/components/group/group-avatar'
 import { HeaderIconButton } from '@/components/header-icon-button'
@@ -155,6 +155,15 @@ export default function GroupsScreen() {
                       title={item.name}
                       subtitle={`${item._count.members} member${item._count.members === 1 ? '' : 's'} · ${format(item.createdAt, 'MMM yyyy')}`}
                       leading={<GroupAvatar name={item.name} cover={item.cover} />}
+                      trailing={
+                        item.isLocked ? (
+                          <Icon
+                            as={LockIcon}
+                            className='text-muted-foreground size-4'
+                            accessibilityLabel='Locked'
+                          />
+                        ) : undefined
+                      }
                       showChevron
                     />
                   </Link>
