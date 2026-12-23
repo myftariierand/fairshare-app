@@ -4,6 +4,10 @@ export type Group = {
   id: string
   name: string
   currency: string
+  // Optional currency to settle up in, e.g. home after a trip: one unit of currency buys settleRate
+  // of it. Expenses stay in currency; settle-up shows both.
+  settleCurrency?: string | null
+  settleRate?: number | null
   createdAt: string
   createdById: string
   remainingDebts: number
@@ -26,6 +30,10 @@ type BaseTransaction = {
   amount: number
   balance: number
   splits: { userId: string; amount: number }[]
+  // On a settlement paid in the group's settle-up currency: what was handed over, at what rate
+  paidCurrency?: string | null
+  paidAmount?: number | null
+  paidRate?: number | null
 }
 
 export enum TransactionType {

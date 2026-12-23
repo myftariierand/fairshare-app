@@ -65,6 +65,20 @@ export function formatAmount(
   }).format(number)
 }
 
+// An amount in another currency at a rate, rounded half up the way the server records it. Rounding
+// to 12 significant digits first drops float error, so 12400 * 0.0062 is 76.88, not 76.87999...
+export function convertAmount(amount: number, rate: number, toCurrency: string) {
+  const decimals = Math.min(
+    2,
+    new Intl.NumberFormat('en', { style: 'currency', currency: toCurrency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  )
+  const factor = 10 ** decimals
+  const exact = Number((Math.abs(amount) * rate).toPrecision(12))
+
+  return (Math.sign(amount) * Math.round(Number((exact * factor).toPrecision(12)))) / factor
+}
+
 export const transactionCategories = {
   DRINKS: {
     label: 'Drinks',
@@ -181,13 +195,13 @@ export const transactionCategories = {
  * sanitizeNumberInput("abc123") // Returns 123
  * sanitizeNumberInput("00123.45") // Returns 123.45
  */
-export function sanitizeNumberInput(value: string) {
+export function sanitizeNumberInput(value: string, decimals = 2) {
   let newValue = value.replace(/[^0-9.,]/g, '') // Remove non-numeric characters except '.' and ','
 
   const parts = newValue.split(/[,.]/) // Split on '.' or ','
 
   if (parts.length > 1) {
-    newValue = parts[0] + '.' + parts.slice(1).join('').slice(0, 2) // Ensure only one decimal separator (.)
+    newValue = parts[0] + '.' + parts.slice(1).join('').slice(0, decimals) // Ensure only one decimal separator (.)
   }
 
   return newValue.replace(/^0+(?=\d)/, '') // Remove leading zeros

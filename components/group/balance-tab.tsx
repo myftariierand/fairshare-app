@@ -2,7 +2,7 @@ import { View } from 'react-native'
 
 import { useAuthUser } from '@/lib/auth-context'
 import { computeGroupMemberBalances } from '@/lib/balances'
-import { transactionCategories } from '@/lib/utils'
+import { convertAmount, formatAmount, transactionCategories } from '@/lib/utils'
 
 import type { Member, Transaction, TransactionCategory } from '@/types/group'
 import { TransactionType } from '@/types/group'
@@ -20,10 +20,12 @@ export default function BalanceTab({
   transactions = [],
   members = [],
   currency = 'USD',
+  settle = null,
 }: {
   transactions: Transaction[]
   members: Member[]
   currency: string
+  settle?: { currency: string; rate: number } | null
 }) {
   const user = useAuthUser()
   const memberBalances = computeGroupMemberBalances(members, transactions)
@@ -68,6 +70,19 @@ export default function BalanceTab({
                 className='text-xs'
                 numberOfLines={1}
               />
+              {settle && (
+                <Text
+                  className='text-muted-foreground font-mono text-[10px] tabular-nums'
+                  numberOfLines={1}
+                >
+                  ≈{' '}
+                  {formatAmount(
+                    convertAmount(balance, settle.rate, settle.currency),
+                    settle.currency,
+                    'exceptZero'
+                  )}
+                </Text>
+              )}
             </View>
           ))}
         </View>

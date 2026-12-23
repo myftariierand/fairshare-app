@@ -100,12 +100,22 @@ export async function updateGroup({
   id,
   name,
   currency,
+  settleCurrency,
+  settleRate,
   cover,
   removeCover,
-}: { id: string; removeCover: boolean } & CreateGroupInput) {
+}: {
+  id: string
+  removeCover: boolean
+  // null clears it
+  settleCurrency: string | null
+  settleRate: number | null
+} & CreateGroupInput) {
   const formData = new FormData()
   formData.append('name', name)
   formData.append('currency', currency)
+  formData.append('settleCurrency', settleCurrency ?? '')
+  formData.append('settleRate', settleRate == null ? '' : String(settleRate))
   if (removeCover) formData.append('removeCover', 'true')
 
   if (cover) {
@@ -159,6 +169,8 @@ type SettleUpInput = {
   amount: number
   description: string
   paidBy: string
+  // Paid in the group's settle-up currency, at the rate that was shown
+  paidIn?: { currency: string; rate: number }
 }
 
 export async function settleUp(input: SettleUpInput) {

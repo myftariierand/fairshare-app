@@ -4,7 +4,7 @@ import { format } from 'date-fns'
 import { useAuthUser } from '@/lib/auth-context'
 import { useSettleUp } from '@/services/group'
 
-import { formatAmount, getErrorMessage } from '@/lib/utils'
+import { convertAmount, formatAmount, getErrorMessage } from '@/lib/utils'
 
 import { TransactionType } from '@/types/group'
 import type { Debt, Member, Transaction } from '@/types/group'
@@ -36,12 +36,15 @@ export default function SettleUpTab({
   transactions,
   members,
   currency,
+  settle,
   groupId,
 }: {
   debts: Debt[]
   transactions: Transaction[]
   members: Member[]
   currency: string
+  // The group's settle-up currency, if it has one: debts are shown and can be paid in it too
+  settle: { currency: string; rate: number } | null
   groupId: string
 }) {
   const user = useAuthUser()
@@ -54,13 +57,18 @@ export default function SettleUpTab({
     .filter(t => t.type === TransactionType.settlement)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
-  const handleSettleUp = async (debt: Debt) => {
+  const inSettleCurrency = (amount: number) =>
+    settle ? convertAmount(amount, settle.rate, settle.currency) : null
+
+  const handleSettleUp = async (debt: Debt, paidInSettleCurrency = false) => {
     try {
       await settleUp.mutateAsync({
         groupId,
+        // Always the debt in the group currency, so it clears exactly
         amount: debt.amount,
         description: `${debt.to.name.split(' ')[0]} and ${debt.from.name.split(' ')[0]} have settled up!`,
         paidBy: debt.from.id,
+        paidIn: paidInSettleCurrency && settle ? settle : undefined,
       })
     } catch (error) {
       toast.error(getErrorMessage(error))
@@ -109,12 +117,19 @@ export default function SettleUpTab({
                       {firstName(debt.from)} {youPay ? 'pay' : 'pays'} {firstName(debt.to)}
                     </Text>
                   </View>
-                  <Amount
-                    value={youPay ? -debt.amount : debt.amount}
-                    currency={currency}
-                    tone={youPay || youReceive ? 'balance' : 'plain'}
-                    className='font-semibold'
-                  />
+                  <View className='items-end'>
+                    <Amount
+                      value={youPay ? -debt.amount : debt.amount}
+                      currency={currency}
+                      tone={youPay || youReceive ? 'balance' : 'plain'}
+                      className='font-semibold'
+                    />
+                    {settle && (
+                      <Text className='text-muted-foreground font-mono text-xs tabular-nums'>
+                        ≈ {formatAmount(inSettleCurrency(debt.amount)!, settle.currency)}
+                      </Text>
+                    )}
+                  </View>
                 </View>
                 {youReceive ? (
                   <AlertDialog>
@@ -130,20 +145,40 @@ export default function SettleUpTab({
                           Did {debt.from.name.split(' ')[0]} pay you?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                          This records a payment of {formatAmount(debt.amount, currency)} from{' '}
-                          {debt.from.name} to you and settles the debt.
+                          {settle
+                            ? `This records a payment from ${debt.from.name} to you and settles the debt of ${formatAmount(debt.amount, currency)}. At 1 ${currency} = ${settle.rate} ${settle.currency}, that's ${formatAmount(inSettleCurrency(debt.amount)!, settle.currency)}. Which did they pay?`
+                            : `This records a payment of ${formatAmount(debt.amount, currency)} from ${debt.from.name} to you and settles the debt.`}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>
                           <Text>Cancel</Text>
                         </AlertDialogCancel>
-                        <AlertDialogAction
-                          disabled={settleUp.isPending}
-                          onPress={() => handleSettleUp(debt)}
-                        >
-                          {settleUp.isPending ? <Spinner /> : <Text>Mark as paid</Text>}
-                        </AlertDialogAction>
+                        {settle ? (
+                          <>
+                            <AlertDialogAction
+                              disabled={settleUp.isPending}
+                              onPress={() => handleSettleUp(debt)}
+                            >
+                              <Text>Paid {formatAmount(debt.amount, currency)}</Text>
+                            </AlertDialogAction>
+                            <AlertDialogAction
+                              disabled={settleUp.isPending}
+                              onPress={() => handleSettleUp(debt, true)}
+                            >
+                              <Text>
+                                Paid {formatAmount(inSettleCurrency(debt.amount)!, settle.currency)}
+                              </Text>
+                            </AlertDialogAction>
+                          </>
+                        ) : (
+                          <AlertDialogAction
+                            disabled={settleUp.isPending}
+                            onPress={() => handleSettleUp(debt)}
+                          >
+                            {settleUp.isPending ? <Spinner /> : <Text>Mark as paid</Text>}
+                          </AlertDialogAction>
+                        )}
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
@@ -180,9 +215,16 @@ export default function SettleUpTab({
                     {receiver ? firstName(receiver).replace(/^You$/, 'you') : 'someone'}
                   </Text>
                 </Text>
-                <Text className='text-muted-foreground text-sm'>
-                  {format(payment.createdAt, 'd MMM')}
-                </Text>
+                <View className='items-end'>
+                  <Text className='font-mono text-sm tabular-nums'>
+                    {payment.paidCurrency && payment.paidAmount != null
+                      ? formatAmount(payment.paidAmount, payment.paidCurrency)
+                      : formatAmount(payment.amount, currency)}
+                  </Text>
+                  <Text className='text-muted-foreground text-xs'>
+                    {format(payment.createdAt, 'd MMM')}
+                  </Text>
+                </View>
               </View>
             )
           })}

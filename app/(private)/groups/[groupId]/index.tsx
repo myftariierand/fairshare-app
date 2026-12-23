@@ -62,6 +62,11 @@ export default function GroupScreen() {
     )
   }
 
+  const settle =
+    data.settleCurrency && data.settleRate
+      ? { currency: data.settleCurrency, rate: data.settleRate }
+      : null
+
   return (
     <>
       <Stack.Screen
@@ -124,6 +129,7 @@ export default function GroupScreen() {
                   transactions={data.transactions}
                   members={data.members}
                   currency={data.currency}
+                  settle={settle}
                   groupId={data.id}
                 />
               </ScrollView>
@@ -137,6 +143,7 @@ export default function GroupScreen() {
                   transactions={data.transactions}
                   members={data.members}
                   currency={data.currency}
+                  settle={settle}
                 />
               </ScrollView>
             </TabsContent>
