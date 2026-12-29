@@ -1,3 +1,4 @@
+import '@/global.css'
 import { useEffect, useState } from 'react'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'

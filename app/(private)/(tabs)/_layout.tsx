@@ -1,4 +1,3 @@
-import '@/global.css'
 import { useMemo } from 'react'
 import { Platform, View } from 'react-native'
 import { VectorIcon, useSegments } from 'expo-router'
