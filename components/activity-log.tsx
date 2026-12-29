@@ -48,6 +48,11 @@ export const getLogConfig = (activity: AcitivityLog, currentUserId?: string): Lo
   const group = activity.snapshot?.group
   const transaction = activity.snapshot?.transaction
   const who = (u?: AuthUser | null) => (u?.id === currentUserId ? 'You' : u?.name)
+  // Who settled with whom, with the logged-in user first as "You"
+  const settledPair = (payer?: AuthUser | null, payee?: AuthUser | null): Part[] => {
+    const [first, second] = payee?.id === currentUserId ? [payee, payer] : [payer, payee]
+    return [b(who(first)), m(' and '), b(who(second))]
+  }
 
   switch (activity.action) {
     case ActivityAction.USER_REGISTERED:
@@ -227,9 +232,7 @@ export const getLogConfig = (activity: AcitivityLog, currentUserId?: string): Lo
         kind: 'payment',
         tone: 'payment',
         parts: [
-          b('You '),
-          m('and '),
-          b(activity.targetUser?.name),
+          ...settledPair(activity.user, activity.targetUser),
           m(' settled up in '),
           b(group?.name),
         ],
