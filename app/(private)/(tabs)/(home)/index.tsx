@@ -288,6 +288,48 @@ function MonthStats({
     : undefined
   const max = Math.max(...months.map(month => month.total))
 
+  const spendingTile = (
+    <StatTile
+      label='Your spending'
+      hint={
+        stats.change === null
+          ? 'Your share of expenses'
+          : `${stats.change >= 0 ? '↑' : '↓'} ${Math.round(Math.abs(stats.change) * 100)}% vs last month`
+      }
+    >
+      <Amount value={stats.spent} currency={currency} className='text-xl font-semibold' />
+    </StatTile>
+  )
+  const categoryTile = stats.topCategory && (
+    <StatTile
+      key='category'
+      label='Top category'
+      hint={`${Math.round(stats.topCategory.share * 100)}% of your share`}
+    >
+      <View className='flex-row items-center gap-2'>
+        <IconTile as={category?.icon ?? TagIcon} size='sm' />
+        <Text className='flex-1 font-semibold' numberOfLines={1}>
+          {category?.label ?? 'Other'}
+        </Text>
+      </View>
+    </StatTile>
+  )
+  const partnerTile = stats.topPartner && (
+    <StatTile
+      key='partner'
+      label='Split most with'
+      hint={`${stats.topPartner.count} shared expense${stats.topPartner.count === 1 ? '' : 's'}`}
+    >
+      <View className='flex-row items-center gap-2'>
+        <InitialsAvatar name={stats.topPartner.name} className='size-8' textClassName='text-xs' />
+        <Text className='flex-1 font-semibold' numberOfLines={1}>
+          {stats.topPartner.name.split(' ')[0]}
+        </Text>
+      </View>
+    </StatTile>
+  )
+  const others = [categoryTile, partnerTile].filter(Boolean)
+
   return (
     <View className='gap-2.5'>
       <View className='min-h-7 flex-row items-center justify-between gap-2'>
@@ -314,57 +356,18 @@ function MonthStats({
           </View>
         )}
       </View>
-      <View className='flex-row gap-2.5'>
-        <StatTile
-          label='Your spending'
-          hint={
-            stats.change === null
-              ? 'Your share of expenses'
-              : `${stats.change >= 0 ? '↑' : '↓'} ${Math.round(Math.abs(stats.change) * 100)}% vs last month`
-          }
-        >
-          <Amount value={stats.spent} currency={currency} className='text-xl font-semibold' />
-        </StatTile>
-        <StatTile
-          label='Expenses'
-          hint={`in ${stats.groups} group${stats.groups === 1 ? '' : 's'}`}
-        >
-          <Text className='font-mono text-xl font-semibold tabular-nums'>{stats.expenses}</Text>
-        </StatTile>
-      </View>
-      {(stats.topCategory || stats.topPartner) && (
+      {/* Spending shares its row when one other tile follows; otherwise it takes the
+          row and the others pair up below, so no tile is left alone on a row */}
+      {others.length === 1 ? (
         <View className='flex-row gap-2.5'>
-          {stats.topCategory && (
-            <StatTile
-              label='Top category'
-              hint={`${Math.round(stats.topCategory.share * 100)}% of your share`}
-            >
-              <View className='flex-row items-center gap-2'>
-                <IconTile as={category?.icon ?? TagIcon} size='sm' />
-                <Text className='flex-1 font-semibold' numberOfLines={1}>
-                  {category?.label ?? 'Other'}
-                </Text>
-              </View>
-            </StatTile>
-          )}
-          {stats.topPartner && (
-            <StatTile
-              label='Split most with'
-              hint={`${stats.topPartner.count} shared expense${stats.topPartner.count === 1 ? '' : 's'}`}
-            >
-              <View className='flex-row items-center gap-2'>
-                <InitialsAvatar
-                  name={stats.topPartner.name}
-                  className='size-8'
-                  textClassName='text-xs'
-                />
-                <Text className='flex-1 font-semibold' numberOfLines={1}>
-                  {stats.topPartner.name.split(' ')[0]}
-                </Text>
-              </View>
-            </StatTile>
-          )}
+          {spendingTile}
+          {others[0]}
         </View>
+      ) : (
+        <>
+          <View className='flex-row gap-2.5'>{spendingTile}</View>
+          {others.length > 0 && <View className='flex-row gap-2.5'>{others}</View>}
+        </>
       )}
 
       {max > 0 && (
