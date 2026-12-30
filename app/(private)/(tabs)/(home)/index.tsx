@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Platform, RefreshControl, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Link } from 'expo-router'
@@ -67,9 +67,13 @@ export default function HomeScreen() {
   const activities = useActivities()
   const { data: invites } = useGetGroupInvitesQuery({ status: GroupInviteStatus.pending })
 
+  const [statsCurrency, setStatsCurrency] = useState<string>()
   const stats = useMemo(
-    () => (profile.data ? computeMonthlyStats(profile.data.id, profile.data.groups) : null),
-    [profile.data]
+    () =>
+      profile.data
+        ? computeMonthlyStats(profile.data.id, profile.data.groups, new Date(), statsCurrency)
+        : null,
+    [profile.data, statsCurrency]
   )
 
   const recent = useMemo(
@@ -150,7 +154,7 @@ export default function HomeScreen() {
             />
           )}
 
-          {stats && <MonthStats stats={stats} />}
+          {stats && <MonthStats stats={stats} onCurrencyChange={setStatsCurrency} />}
 
           {recent.length > 0 && (
             <View>
@@ -271,7 +275,13 @@ function ActiveGroupCard({
   )
 }
 
-function MonthStats({ stats }: { stats: MonthlyStats }) {
+function MonthStats({
+  stats,
+  onCurrencyChange,
+}: {
+  stats: MonthlyStats
+  onCurrencyChange: (currency: string) => void
+}) {
   const { currency, months } = stats
   const category = stats.topCategory
     ? transactionCategories[stats.topCategory.category as keyof typeof transactionCategories]
@@ -280,7 +290,30 @@ function MonthStats({ stats }: { stats: MonthlyStats }) {
 
   return (
     <View className='gap-2.5'>
-      <SectionLabel>This month · {currency}</SectionLabel>
+      <View className='min-h-7 flex-row items-center justify-between gap-2'>
+        <SectionLabel>This month · {currency}</SectionLabel>
+        {stats.currencies.length > 1 && (
+          <View
+            className='flex-row gap-1'
+            accessibilityRole='radiogroup'
+            accessibilityLabel='Currency for monthly stats'
+          >
+            {stats.currencies.map(code => (
+              <Button
+                key={code}
+                size='sm'
+                variant={code === currency ? 'default' : 'outline'}
+                className='h-7 rounded-full px-3'
+                accessibilityRole='radio'
+                accessibilityState={{ checked: code === currency }}
+                onPress={() => onCurrencyChange(code)}
+              >
+                <Text className='font-mono text-xs'>{code}</Text>
+              </Button>
+            ))}
+          </View>
+        )}
+      </View>
       <View className='flex-row gap-2.5'>
         <StatTile
           label='Your spending'

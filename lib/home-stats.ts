@@ -7,6 +7,8 @@ const MONTHS = 6
 
 export type MonthlyStats = {
   currency: string
+  /** Currencies you can switch between: those with expenses in the last few months */
+  currencies: string[]
   /** Your share of expenses this month */
   spent: number
   /** Change vs last month as a fraction, or null when last month was empty */
@@ -20,11 +22,13 @@ export type MonthlyStats = {
 }
 
 // What you spent, as your share of each expense, over the last few months. Amounts
-// in different currencies can't be added, so it uses the currency you split most in.
+// in different currencies can't be added, so it covers one currency: the one asked
+// for, or else the one you split most in this month, then over the last few months.
 export function computeMonthlyStats(
   userId: string,
   groups: Group[],
-  now = new Date()
+  now = new Date(),
+  requested?: string
 ): MonthlyStats | null {
   const shares = groups.flatMap(group =>
     group.transactions.flatMap(tx => {
@@ -45,8 +49,14 @@ export function computeMonthlyStats(
   )
   if (!shares.length) return null
 
-  const perCurrency = countBy(shares.map(s => s.currency))
-  const currency = topKey(perCurrency)!
+  const recent = shares.filter(s => s.monthsAgo >= 0 && s.monthsAgo < MONTHS)
+  const perCurrency = countBy((recent.length ? recent : shares).map(s => s.currency))
+  const currencies = Object.keys(perCurrency).sort((a, b) => perCurrency[b] - perCurrency[a])
+  const currency =
+    requested && currencies.includes(requested)
+      ? requested
+      : (topKey(countBy(shares.filter(s => s.monthsAgo === 0).map(s => s.currency))) ??
+        currencies[0])
   const inCurrency = shares.filter(s => s.currency === currency)
 
   const months = Array.from({ length: MONTHS }, (_, i) => ({
@@ -76,6 +86,7 @@ export function computeMonthlyStats(
 
   return {
     currency,
+    currencies,
     spent,
     change: lastMonth > 0 ? (spent - lastMonth) / lastMonth : null,
     expenses: thisMonth.length,
